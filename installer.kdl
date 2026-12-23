@@ -1,0 +1,39 @@
+installer {
+    name "DevCentr PkgPublish"
+    version "0.1.0"
+    id "org.devcentr.PkgPublish"
+    publisher "DevCentr"
+    description "Guided package publication dashboard and CLI for WinGet, Homebrew, and org release matrices"
+    plugin "nsis"
+    app-kind "gui"
+    exe "pkgpublish.exe"
+    path-mode "shim"
+    shim-scope "user"
+    updates {
+        channel "stable"
+        repo "dev-centr/pkgpublish"
+        feed "https://github.com/dev-centr/pkgpublish/releases/latest/download/latest.json"
+        mirror "https://devcentr.org/updates/pkgpublish/latest.json"
+        winget-id "DevCentr.PkgPublish"
+    }
+    extras {
+        installDir "$LOCALAPPDATA\\Programs\\PkgPublish"
+        outFile "PkgPublish-0.1.0-windows-x64-setup.exe"
+        startMenuName "DevCentr PkgPublish"
+        startMenuComment "Guided WinGet & Homebrew publication dashboard"
+        productCode "{6D2F9A4B-8812-4A9E-90D7-3E5B7C11A024}"
+        requestExecutionLevel "user"
+        upgradeCode "{A1C4E789-23B5-4C0D-81E6-5F9A2B3C4D5E}"
+    }
+    files {
+        file "pkgpublish.exe"
+        file "pkgpublish.ico"
+        file "update-config.kdl"
+        file "LICENSE"
+        file "README.adoc"
+        file "VERSION"
+    }
+    shims {
+        shim "pkgpublish" target="pkgpublish.exe"
+    }
+}

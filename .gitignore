@@ -1,0 +1,14 @@
+*
+!.gitignore
+!dub.json
+!dub.selections.json
+!VERSION
+!LICENSE
+!README.adoc
+!installer.kdl
+!source/
+!source/**
+!assets/
+!assets/**
+!.github/
+!.github/**

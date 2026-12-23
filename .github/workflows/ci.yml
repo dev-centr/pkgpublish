@@ -1,0 +1,20 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dlang-community/setup-dlang@v2
+        with:
+          compiler: ldc-latest
+      - name: Run unittests & self-test
+        run: |
+          dub test -c unittest --compiler=ldc2
+          dub build --compiler=ldc2 --build=release
+          .\pkgpublish.exe --self-test

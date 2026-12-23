@@ -1,0 +1,24 @@
+= DevCentr PkgPublish
+
+Guided package publication dashboard and `--json` CLI for tracking and executing WinGet, Homebrew, and cross-org release checklists.
+
+Companion desktop/CLI tool to link:https://packagehub.dev[packagehub.dev] and link:https://pkgpublish.dev[pkgpublish.dev] (`dev-centr/packagehub`).
+
+== Features
+
+* *Org & App Matrix*: Track released desktop apps and CLIs across `dev-centr`, `dlang-supplemental`, `antora-supplemental`, `Desktop-Tooling`, `FreeCLI`, and `AMDphreak`.
+* *Flat Decision Flow*: HCI-Nerdz flat (zero-indent) step-by-step flow from GitHub Release & `SHA256SUMS` through WinGet CLA acceptance, manifest validation, PR submission, and Homebrew tap updates.
+* *Human Action Buttons*: One-click launchers for manual steps (Microsoft CLA, WinGet PR, Homebrew tap repo, UniConfig).
+* *Agent CLI (`--json`)*: Scriptable `status`, `scan`, `step`, `winget-manifest`, and `brew-formula` commands backed by a persistent local JSON ledger.
+
+== CLI Usage
+
+[source,powershell]
+----
+pkgpublish --version
+pkgpublish status --json
+pkgpublish scan --json
+pkgpublish step --app devcentr-vibrato --step winget-pr --state done --note "PR opened"
+pkgpublish winget-manifest --app devcentr-vibrato --version 0.4.0 --url https://... --sha256 <hex>
+pkgpublish brew-formula --app devcentr-vibrato --version 0.4.0 --url https://... --sha256 <hex>
+----
