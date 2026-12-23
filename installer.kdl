@@ -1,6 +1,6 @@
 installer {
     name "DevCentr PkgPublish"
-    version "0.1.0"
+    version "0.1.1"
     id "org.devcentr.PkgPublish"
     publisher "DevCentr"
     description "Guided package publication dashboard and CLI for WinGet, Homebrew, and org release matrices"
@@ -18,7 +18,7 @@ installer {
     }
     extras {
         installDir "$LOCALAPPDATA\\Programs\\PkgPublish"
-        outFile "PkgPublish-0.1.0-windows-x64-setup.exe"
+        outFile "PkgPublish-0.1.1-windows-x64-setup.exe"
         startMenuName "DevCentr PkgPublish"
         startMenuComment "Guided WinGet & Homebrew publication dashboard"
         productCode "{6D2F9A4B-8812-4A9E-90D7-3E5B7C11A024}"

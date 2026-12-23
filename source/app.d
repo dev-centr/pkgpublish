@@ -347,7 +347,7 @@ unittest
     assert(runSelfTest() == 0);
 }
 
-version (DewHeadless)
+version (unittest)
 {
     void main()
     {
