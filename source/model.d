@@ -155,8 +155,8 @@ AppEntry[] seedCatalog() @safe
     }
 
     return [
-        mk("devcentr-devhome", "dev-centr", "devhome", "DevCentr Home", "DevCentr.DevHome", "0.5.0", "gui", "Development orchestration suite and ecosystem launcher."),
-        mk("devcentr-vibrato", "dev-centr", "vibrato", "DevCentr Vibrato", "DevCentr.Vibrato", "0.4.0", "gui", "AI workspace for rules, chat search, AI config, and tasks."),
+        mk("devcentr-devhome", "dev-centr", "devhome", "DevHome", "DevCentr.DevHome", "0.5.0", "gui", "Development orchestration suite and ecosystem launcher."),
+        mk("devcentr-vibrato", "dev-centr", "vibrato", "Vibrato", "DevCentr.Vibrato", "0.4.0", "gui", "AI workspace for rules, chat search, AI config, and tasks."),
         mk("devcentr-uniconfig", "dev-centr", "uniconfig", "UniConfig Config Panel", "DevCentr.UniConfig", "0.2.1", "gui", "Schema-driven Control Panel for config files."),
         mk("devcentr-meditation", "dev-centr", "meditation", "Meditation", "DevCentr.Meditation", "0.1.1", "gui", "Fast native Windows code and text editor."),
         mk("devcentr-pkgpublish", "dev-centr", "pkgpublish", "PkgPublish", "DevCentr.PkgPublish", "0.1.0", "both", "Guided WinGet & Homebrew publication dashboard and CLI."),
