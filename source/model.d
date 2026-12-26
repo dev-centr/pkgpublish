@@ -123,9 +123,6 @@ string defaultCodeRoot() @trusted
     auto env = environment.get("CODE_ROOT", "");
     if (env.length)
         return env;
-    env = environment.get("code", "");
-    if (env.length)
-        return env;
     version (Windows)
         return `Z:\code`;
     else
