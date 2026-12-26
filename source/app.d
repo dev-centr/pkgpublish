@@ -17,6 +17,8 @@ import dui.display.text : Label;
 import dui.icons_lucide;
 import dui.theme : ButtonVariant, LabelStyle;
 import dui.updates_diagnostics;
+import dui.whats_new : WhatsNewActions, WhatsNewCards, WhatsNewHighlight, WhatsNewRelease;
+import dui.window.whats_new_window : showWhatsNewWindow;
 import model;
 import std.algorithm : canFind;
 import std.conv : to;
@@ -56,6 +58,24 @@ private void openUrl(string url) @trusted
     }
 }
 
+private WhatsNewRelease[] pkgPublishChangelogReleases() @safe
+{
+    WhatsNewRelease rel;
+    rel.version_ = pkgPublishVersion;
+    rel.summary = "Guided package publication dashboard for WinGet, Homebrew, and DevCentr org release pipelines.";
+    rel.fullNotesHost = "GitHub";
+    rel.fullNotesUrl = "https://github.com/dev-centr/pkgpublish/releases";
+    rel.items = [
+        WhatsNewHighlight("sparkles", "Initial release — PkgPublish GUI + --json CLI",
+            "Tracks WinGet, Homebrew, Microsoft CLA acceptance, and local install verification across all DevCentr orgs using the flat HCI-Nerdz Decision Flow.",
+            "", ""),
+        WhatsNewHighlight("terminal", "CLI commands",
+            "Use status --json, scan --json, step, winget-manifest, and brew-formula from the same tool.",
+            "", ""),
+    ];
+    return [rel];
+}
+
 final class PkgPublishApp
 {
     DuiApp dui;
@@ -65,6 +85,7 @@ final class PkgPublishApp
     AppView activeView = AppView.matrix;
     string statusBanner;
     string statePath;
+    void* hostHwnd;
 
     this(string statePath = "") @trusted
     {
@@ -122,8 +143,8 @@ final class PkgPublishApp
             activeView == AppView.updates ? ButtonVariant.accent : ButtonVariant.plain,
             () @trusted { activeView = AppView.updates; dui.requestRebuild(); }).width(Length.percent(100));
         navKids ~= StyledButton("What's new",
-            activeView == AppView.whatsNew ? ButtonVariant.accent : ButtonVariant.plain,
-            () @trusted { activeView = AppView.whatsNew; dui.requestRebuild(); }).width(Length.percent(100));
+            ButtonVariant.plain,
+            () @trusted { presentWhatsNewWindow(); }).width(Length.percent(100));
         navKids ~= StyledButton("Open UniConfig ↗", ButtonVariant.bordered, () @trusted {
             openUrl("https://github.com/dev-centr/uniconfig");
         }).width(Length.percent(100));
@@ -288,19 +309,22 @@ final class PkgPublishApp
         ).flexGrow(1).height(Length.percent(100));
     }
 
+    void presentWhatsNewWindow() @trusted
+    {
+        WhatsNewActions acts;
+        acts.onOpenUrl = (string url) @safe { openUrl(url); };
+        version (Windows)
+            showWhatsNewWindow(hostHwnd, "PkgPublish", pkgPublishVersion, pkgPublishChangelogReleases(), acts, true);
+    }
+
     private Widget buildWhatsNewView() @trusted
     {
+        WhatsNewActions acts;
+        acts.onOpenUrl = (string url) @safe { openUrl(url); };
         return ScrollView(
             VStack(
-                Label("What's new in 0.1.0", LabelStyle.title1),
-                hintSurface(
-                    VStack(
-                        Label("Initial release — PkgPublish GUI + --json CLI", LabelStyle.headline),
-                        Label("Tracks WinGet, Homebrew, Microsoft CLA acceptance, and local install verification across all DevCentr orgs using the flat HCI-Nerdz Decision Flow.", LabelStyle.secondary).wrap(true),
-                        Label("CLI commands: status --json, scan --json, step, winget-manifest, brew-formula.", LabelStyle.caption).wrap(true),
-                    ).spacing(6).padding(14).width(Length.percent(100)).alignItems(AlignItems.Stretch),
-                    SurfaceRole.alertInfo, true, 10
-                )
+                StyledButton("Open What's new window", ButtonVariant.bordered, () @trusted { presentWhatsNewWindow(); }),
+                WhatsNewCards("PkgPublish", pkgPublishChangelogReleases(), acts)
             ).spacing(12).padding(18).width(Length.percent(100)).alignItems(AlignItems.Stretch)
         ).flexGrow(1).height(Length.percent(100));
     }
@@ -372,6 +396,7 @@ else
             auto host = new Win32AppHost(&ctrl.dui);
             if (!host.create("DevCentr PkgPublish", 1120, 740, false))
                 return 1;
+            ctrl.hostHwnd = cast(void*) host.hwnd;
             MSG msg;
             while (GetMessageW(&msg, null, 0, 0) > 0)
             {
