@@ -260,6 +260,7 @@ final class GdiDibBackend : RenderBackend
         resize(w, h);
         if (bits is null)
             return;
+        applyDuiRasterPolicy(list.renderPolicy);
         if (list.hasClearColor)
             clearColor = list.clearColor;
         const uint bg = (cast(uint) clearColor.r << 16) | (cast(uint) clearColor.g << 8) | clearColor.b;
@@ -294,7 +295,7 @@ final class GdiDibBackend : RenderBackend
                     cmd.color.r, cmd.color.g, cmd.color.b, cmd.color.a);
                 break;
             case DrawOp.StrokeCircle:
-                strokeCircleRaster(surf, cmd.x, cmd.y, cmd.param, max(1.0f, cmd.cornerRadius),
+                strokeCircleRaster(surf, cmd.x, cmd.y, cmd.w, max(1.0f, cmd.param),
                     cmd.color.r, cmd.color.g, cmd.color.b, cmd.color.a);
                 break;
             case DrawOp.Line:
@@ -354,6 +355,13 @@ final class GdiDibBackend : RenderBackend
                     cmd.color.r, cmd.color.g, cmd.color.b, cmd.color.a);
                 break;
             case DrawOp.ImageBlit:
+                break;
+            case DrawOp.GlassRegion:
+                fillRoundedRectRaster(surf, cmd.x, cmd.y, cmd.w, cmd.h, cmd.cornerRadius,
+                    cmd.color.r, cmd.color.g, cmd.color.b, cmd.color.a);
+                if (cmd.color2.a > 0)
+                    strokeRoundedRectRaster(surf, cmd.x, cmd.y, cmd.w, cmd.h, cmd.cornerRadius, 1.0f,
+                        cmd.color2.r, cmd.color2.g, cmd.color2.b, cmd.color2.a);
                 break;
             }
         }
