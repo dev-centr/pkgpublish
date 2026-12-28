@@ -32,7 +32,7 @@ static immutable StepDef[] publishSteps = [
         "release-tag",
         "1. Cut GitHub Release & SHA256SUMS",
         "Push SemVer tag vX.Y.Z, verify CI produces Windows installer, cross-platform archives, and SHA256SUMS.",
-        "Open Releases ↗",
+        "Open Releases",
         "",
         false
     ),
@@ -40,7 +40,7 @@ static immutable StepDef[] publishSteps = [
         "winget-token",
         "2. Configure WINGET_TOKEN & release.yml",
         "Wire winget-releaser@v2 in release.yml. On GitHub Free, private repos need a repo-level WINGET_TOKEN secret.",
-        "GitHub Secrets Docs ↗",
+        "GitHub Secrets Docs",
         "https://docs.github.com/en/actions/security-for-github-actions/security-guides/using-secrets-in-github-actions",
         true
     ),
@@ -48,7 +48,7 @@ static immutable StepDef[] publishSteps = [
         "winget-cla",
         "3. Accept Microsoft CLA / WinGet agreement",
         "Sign the Microsoft Contributor License Agreement and review microsoft/winget-pkgs submission checks.",
-        "Accept Microsoft CLA ↗",
+        "Accept Microsoft CLA",
         "https://cla.opensource.microsoft.com/",
         true
     ),
@@ -56,7 +56,7 @@ static immutable StepDef[] publishSteps = [
         "winget-pr",
         "4. Validate & open microsoft/winget-pkgs PR",
         "Generate schema 1.28.0 manifests, run winget validate --manifest, and open a ready (non-draft) PR.",
-        "Open WinGet PRs ↗",
+        "Open WinGet PRs",
         "https://github.com/microsoft/winget-pkgs/pulls?q=is%3Apr+author%3AAMDphreak",
         true
     ),
@@ -64,7 +64,7 @@ static immutable StepDef[] publishSteps = [
         "homebrew-tap",
         "5. Update {org}/homebrew-tap Formula",
         "Generate Formula/<app>.rb from real published SHA256SUMS and push to the org Homebrew tap.",
-        "Open Homebrew Taps ↗",
+        "Open Homebrew Taps",
         "",
         false
     ),
@@ -152,23 +152,35 @@ AppEntry[] seedCatalog() @safe
     }
 
     return [
-        mk("devcentr-devhome", "dev-centr", "devhome", "DevHome", "DevCentr.DevHome", "0.5.0", "gui", "Development orchestration suite and ecosystem launcher."),
-        mk("devcentr-vibrato", "dev-centr", "vibrato", "Vibrato", "DevCentr.Vibrato", "0.4.0", "gui", "AI workspace for rules, chat search, AI config, and tasks."),
+        mk("devcentr-devhome", "dev-centr", "devhome", "DevHome", "DevCentr.DevHome", "0.9.2", "gui", "Development orchestration suite and ecosystem launcher."),
+        mk("devcentr-vibrato", "dev-centr", "vibrato", "Vibrato", "DevCentr.Vibrato", "0.5.0", "gui", "AI workspace for rules, chat search, AI config, and tasks."),
         mk("devcentr-uniconfig", "dev-centr", "uniconfig", "UniConfig Config Panel", "DevCentr.UniConfig", "0.2.1", "gui", "Schema-driven Control Panel for config files."),
-        mk("devcentr-meditation", "dev-centr", "meditation", "Meditation", "DevCentr.Meditation", "0.1.1", "gui", "Fast native Windows code and text editor."),
-        mk("devcentr-pkgpublish", "dev-centr", "pkgpublish", "PkgPublish", "DevCentr.PkgPublish", "0.1.0", "both", "Guided WinGet & Homebrew publication dashboard and CLI."),
-        mk("devcentr-ibex", "dev-centr", "ibex-install-builder", "Ibex Install Builder", "DevCentr.Ibex", "0.3.0", "cli", "Cross-platform installer builder and updater config generator."),
+        mk("devcentr-meditation", "dev-centr", "meditation", "Meditation", "DevCentr.Meditation", "0.2.0", "gui", "Fast native Windows code and text editor."),
+        mk("devcentr-pkgpublish", "dev-centr", "pkgpublish", "PkgPublish", "DevCentr.PkgPublish", "0.2.0", "both", "Guided WinGet & Homebrew publication dashboard, overflow queue, and CLI."),
+        mk("devcentr-repodrive", "dev-centr", "repo-drive", "RepoDrive", "DevCentr.RepoDrive", "0.3.0", "both", "Virtual repo filesystem drive, CLI, and desktop companion."),
+        mk("devcentr-visual-app-editor", "dev-centr", "visual-app-editor", "Visual App Editor", "DevCentr.VisualAppEditor", "0.1.1", "gui", "Visual interface builder for DevCentr apps.", "https://github.com/microsoft/winget-pkgs/pull/515138"),
+        mk("devcentr-harness-mcp", "dev-centr", "harness-mcp", "Harness MCP", "DevCentr.HarnessMcp", "0.2.0", "cli", "MCP gateway for remote agent harnesses.", "https://github.com/microsoft/winget-pkgs/pull/515137"),
+        mk("devcentr-dropin", "dev-centr", "dropin", "Dropin", "DevCentr.Dropin", "0.2.0", "both", "Drop-in launcher and workflow companion.", "https://github.com/microsoft/winget-pkgs/pull/515136"),
+        mk("devcentr-gent-mail", "dev-centr", "gent-mail", "Gent Mail", "DevCentr.GentMail", "0.4.0", "both", "Agent follow-up inbox and HTML report sender."),
+        mk("devcentr-agent-rules-manager", "dev-centr", "agent-rules-manager", "Rules Manager", "DevCentr.AgentRulesManager", "0.1.0", "both", "Compose and watch DevCentr agent rules across harnesses."),
+        mk("devcentr-ibex", "dev-centr", "ibex-install-builder", "Ibex Install Builder", "DevCentr.Ibex", "0.4.0", "cli", "Cross-platform installer builder and updater config generator."),
         mk("devcentr-pathman", "dev-centr", "pathman", "Pathman", "DevCentr.Pathman", "0.6.0", "both", "Inspect and safely edit Windows PATH with overflow shims.", "https://github.com/microsoft/winget-pkgs/pull/512079"),
-        mk("devcentr-rundock", "dev-centr", "rundock", "Rundock", "DevCentr.Rundock", "0.1.12", "both", "Machine-wide dock for dev servers and transient CLI runs.", "https://github.com/microsoft/winget-pkgs/pull/508485"),
+        mk("devcentr-rundock", "dev-centr", "rundock", "Rundock", "DevCentr.Rundock", "0.1.29", "both", "Machine-wide dock for dev servers and transient CLI runs.", "https://github.com/microsoft/winget-pkgs/pull/508485"),
         mk("devcentr-chat-atlas", "dev-centr", "chat-atlas", "Chat Atlas", "DevCentr.ChatAtlas", "0.1.3", "both", "Hybrid FTS5 + vector search across AI chat histories.", "https://github.com/microsoft/winget-pkgs/pull/507905"),
         mk("devcentr-library-toolbox", "dev-centr", "library-toolbox", "Library Toolbox", "DevCentr.LibraryToolbox", "0.2.2", "gui", "Browse developer libraries by ecosystem and PackageHub shelf.", "https://github.com/microsoft/winget-pkgs/pull/506915"),
-        mk("devcentr-notorious", "dev-centr", "notorious", "Notorious", "DevCentr.Notorious", "0.6.1", "both", "Fast local notes, scratchpads, and checklists.", "https://github.com/microsoft/winget-pkgs/pull/507906"),
-        mk("devcentr-themed-svg-studio", "dev-centr", "themed-svg-studio", "Themed SVG Studio", "DevCentr.ThemedSvgStudio", "0.1.1", "both", "Editor for semantic light/dark SVG themes and exports."),
+        mk("devcentr-notorious", "Desktop-Tooling", "notorious", "Notorious", "DesktopTooling.Notorious", "0.6.1", "both", "Fast local notes, scratchpads, and checklists.", "https://github.com/microsoft/winget-pkgs/pull/507906"),
+        mk("desktop-tooling-folio", "Desktop-Tooling", "folio", "Folio", "DesktopTooling.Folio", "0.1.0", "gui", "Desktop document and workspace organizer."),
+        mk("desktop-tooling-multimux", "Desktop-Tooling", "multimux", "Multimux", "DesktopTooling.Multimux", "0.2.2", "cli", "Terminal multiplexer and session tool."),
+        mk("desktop-tooling-perfalyzer", "Desktop-Tooling", "perfalyzer", "Perfalyzer", "DesktopTooling.Perfalyzer", "0.2.1", "both", "Screen recording and desktop performance analyzer."),
+        mk("desktop-tooling-refresh-thumbcache", "Desktop-Tooling", "explorer-refresh-thumbcache", "Refresh Thumbcache", "DesktopTooling.RefreshThumbcache", "0.1.0", "cli", "Refresh Windows Explorer thumbnail cache."),
+        mk("devcentr-themed-svg-studio", "dev-centr", "themed-svg-studio", "Themed SVG Studio", "DevCentr.ThemedSvgStudio", "0.1.1", "both", "Editor for semantic light/dark SVG themes and exports.", "https://github.com/microsoft/winget-pkgs/pull/515135"),
         mk("devcentr-switchyard", "dev-centr", "switchyard", "Switchyard", "DevCentr.Switchyard", "0.1.0", "cli", "Cross-tool switcher and CLI router.", "https://github.com/microsoft/winget-pkgs/pull/494483"),
-        mk("freecli-plush", "FreeCLI", "plush", "Plus Shell", "FreeCLI.Plush", "0.4.0", "cli", "Structured interactive shell from FreeCLI.", "https://github.com/microsoft/winget-pkgs/pull/504274"),
+        mk("freecli-plush", "FreeCLI", "plush", "Plus Shell", "FreeCLI.Plush", "0.5.1", "cli", "Structured interactive shell from FreeCLI.", "https://github.com/microsoft/winget-pkgs/pull/504274"),
+        mk("dlang-dui-designer", "dlang-supplemental", "dui-designer", "DUI Designer", "DlangSupplemental.DuiDesigner", "0.1.0", "gui", "Visual layout editor for D DUI apps."),
         mk("dlang-pluralize", "dlang-supplemental", "pluralize", "pluralize", "DlangSupplemental.Pluralize", "0.1.0", "cli", "English pluralization library (DUB primary registry)."),
         mk("antora-docs-tools", "antora-supplemental", "antora-supplemental", "Antora Supplemental", "AntoraSupplemental.Tools", "0.1.0", "cli", "Antora docs hub extensions and supplemental tooling."),
         mk("desktop-tooling-tap", "Desktop-Tooling", "homebrew-tap", "Desktop Tooling Tap", "DesktopTooling.Suite", "0.1.0", "cli", "Desktop-Tooling packages and cross-platform CLI utilities."),
+        mk("amdphreak-league-recorder", "AMDphreak", "league-recorder", "League Recorder", "AMDphreak.LeagueRecorder", "0.2.4", "gui", "League replay and match recorder."),
         mk("amdphreak-personal", "AMDphreak", "homebrew-tap", "AMDphreak Personal Tap", "AMDphreak.Tools", "0.1.0", "cli", "Personal published utilities and tap formulas."),
     ];
 }
@@ -267,13 +279,14 @@ void saveState(const AppEntry[] entries, string path = "") @trusted
     write(path, root.toPrettyString() ~ "\n");
 }
 
-bool setStepState(ref AppEntry[] entries, string appId, string stepId, string state, string note = "") @safe
+bool setStepState(ref AppEntry[] entries, string appId, string stepId, string state, string note = "") @trusted
 {
+    const today = Clock.currTime().toISOExtString()[0 .. 10];
     foreach (ref e; entries)
     {
         if (e.id == appId || e.wingetId.toLower == appId.toLower || e.repo.toLower == appId.toLower)
         {
-            e.steps[stepId] = StepState(state, note, "2026-12-23");
+            e.steps[stepId] = StepState(state, note, today);
             return true;
         }
     }
