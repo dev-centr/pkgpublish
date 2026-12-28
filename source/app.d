@@ -17,9 +17,10 @@ import dew.inspect : auditLayout, LayoutIssueKind;
 import dui;
 import dui.display.text : Label;
 import dui.icons_lucide;
-import dui.theme : ButtonVariant, LabelStyle;
+import dui.theme : ButtonVariant, LabelStyle, systemPrefersDark, ThemeMode;
 import dui.updates_diagnostics;
 import dui.whats_new : WhatsNewActions, WhatsNewCards, WhatsNewHighlight, WhatsNewRelease;
+import dui.window.file_dialog : FileDialogFilter, saveFileDialog;
 import dui.window.whats_new_window : showWhatsNewWindow;
 import github_interface;
 import model;
@@ -99,6 +100,10 @@ final class PkgPublishApp
     AppView activeView = AppView.wingetQueue;
     string statusBanner;
     string statePath;
+    AppEssentials essentials;
+    State!bool autoCheckUpdates;
+    State!bool verboseLogging;
+    bool updatesBusy;
     void* hostHwnd;
     version (Windows)
         Win32AppHost hostRef;
@@ -106,12 +111,43 @@ final class PkgPublishApp
     this(string statePath = "", bool loadFromDisk = true) @trusted
     {
         this.statePath = statePath;
+        this.autoCheckUpdates = State!bool(true);
+        this.verboseLogging = State!bool(false);
         this.entries = loadFromDisk ? loadState(statePath) : seedCatalog();
         if (loadFromDisk)
         {
             this.queueStore = loadQueueStore();
             refreshDaemonState();
+            initEssentials();
         }
+    }
+
+    private void initEssentials() @trusted
+    {
+        BuildInfo bi;
+        bi.appId = "pkgpublish";
+        bi.appName = "DevCentr PkgPublish";
+        bi.appVersion = pkgPublishVersion;
+        bi.buildId = pkgPublishVersion;
+        bi.toolkit = "D + DUI/Dew (Win32)";
+        bi.repoSlug = "dev-centr/pkgpublish";
+        bi.wingetId = "DevCentr.PkgPublish";
+        bi.homepageUrl = "https://github.com/dev-centr/pkgpublish";
+        bi.issuesUrl = "https://github.com/dev-centr/pkgpublish/issues";
+        bi.logsDir = defaultLogsDir();
+        bi.configDir = pkgPublishStateDir();
+        bi.dataDir = pkgPublishStateDir();
+        essentials = new AppEssentials(bi, false);
+        essentials.daemonStatusProvider = () @trusted {
+            uint pid = 0;
+            return isDaemonRunning(pid) ? format("running (PID %u)", pid) : "stopped";
+        };
+    }
+
+    void bindStates() @trusted
+    {
+        dui.bind(autoCheckUpdates);
+        dui.bind(verboseLogging);
     }
 
     void refreshDaemonState() @trusted
@@ -694,14 +730,149 @@ final class PkgPublishApp
         ).flexGrow(1).height(Length.percent(100));
     }
 
+    private UpdatesDiagnosticsModel buildUpdatesModel() @trusted
+    {
+        UpdatesDiagnosticsModel m;
+        if (essentials !is null)
+        {
+            auto snap = essentials.snapshot();
+            m.appName = snap.appName;
+            m.currentVersion = snap.currentVersion;
+            m.buildId = snap.buildId;
+            m.installChannel = snap.installChannel;
+            m.updatePolicy = snap.updatePolicy;
+            m.updateStatus = snap.updateStatus;
+            m.statusMessage = snap.statusMessage;
+            m.latestVersion = snap.latestVersion;
+            m.managedCommand = snap.managedCommand;
+            m.releaseNotesUrl = snap.releaseNotesUrl;
+            m.canApply = snap.canApply;
+            m.busy = snap.busy || updatesBusy;
+            m.osVersion = snap.osVersion;
+            m.toolkit = snap.toolkit;
+            m.daemonStatus = snap.daemonStatus;
+            m.configDir = snap.configDir;
+            m.dataDir = snap.dataDir;
+            m.executablePath = snap.executablePath;
+            m.logFilePath = snap.logFilePath;
+            m.logsDir = snap.logsDir;
+            m.feedbackMessage = statusBanner;
+        }
+        else
+        {
+            m.appName = "DevCentr PkgPublish";
+            m.currentVersion = pkgPublishVersion;
+            m.buildId = pkgPublishVersion;
+            m.installChannel = "direct";
+            m.updatePolicy = "auto";
+            m.statusMessage = "Check for newer releases or inspect local paths.";
+            m.releaseNotesUrl = "https://github.com/dev-centr/pkgpublish/releases";
+            m.osVersion = "Windows (x64)";
+            m.toolkit = "D + DUI/Dew (Win32)";
+            m.daemonStatus = daemonRunning ? format("running (PID %u)", daemonPid) : "stopped";
+            m.configDir = pkgPublishStateDir();
+            m.dataDir = pkgPublishStateDir();
+            m.logsDir = defaultLogsDir();
+            m.logFilePath = daemonLogPath();
+            m.feedbackMessage = statusBanner;
+        }
+        return m;
+    }
+
     private Widget buildUpdatesView() @trusted
     {
+        if (essentials !is null)
+        {
+            essentials.setAutoCheck(autoCheckUpdates.value);
+            essentials.setVerboseLogging(verboseLogging.value);
+        }
+
+        auto model = buildUpdatesModel();
+        UpdatesDiagnosticsActions acts;
+        acts.onCheckForUpdates = () @trusted {
+            if (essentials is null || updatesBusy)
+                return;
+            updatesBusy = true;
+            statusBanner = "Checking for PkgPublish updates…";
+            dui.requestRebuild();
+            auto thr = new Thread(() @trusted {
+                auto snap = essentials.checkForUpdates();
+                postUi(() @trusted {
+                    updatesBusy = false;
+                    statusBanner = snap.statusMessage;
+                    dui.requestRebuild();
+                });
+            });
+            thr.isDaemon = true;
+            thr.start();
+        };
+        acts.onInstallUpdate = () @trusted {
+            if (essentials is null || updatesBusy)
+                return;
+            updatesBusy = true;
+            statusBanner = "Downloading and verifying update…";
+            dui.requestRebuild();
+            auto thr = new Thread(() @trusted {
+                auto snap = essentials.installUpdate();
+                postUi(() @trusted {
+                    updatesBusy = false;
+                    statusBanner = snap.statusMessage;
+                    dui.requestRebuild();
+                });
+            });
+            thr.isDaemon = true;
+            thr.start();
+        };
+        acts.onOpenReleaseNotes = () @trusted {
+            openUrl(model.releaseNotesUrl.length
+                ? model.releaseNotesUrl
+                : "https://github.com/dev-centr/pkgpublish/releases");
+        };
+        acts.onCopyDebugInfo = () @trusted {
+            if (essentials !is null)
+                statusBanner = essentials.copyDebugInfo()
+                    ? "Copied redacted debug info to clipboard."
+                    : "Could not copy debug info to clipboard.";
+            dui.requestRebuild();
+        };
+        acts.onExportDebugDump = () @trusted {
+            if (essentials is null)
+                return;
+            static immutable FileDialogFilter[] mdFilters = [
+                FileDialogFilter("Markdown report", "*.md"),
+                FileDialogFilter("All files", "*.*"),
+            ];
+            auto dest = saveFileDialog(hostHwnd, "Export redacted debug dump",
+                "pkgpublish-debug-dump.md", mdFilters, "md");
+            if (!dest.length)
+                return;
+            try
+                statusBanner = "Exported debug dump to " ~ essentials.exportDebugDumpFile(dest);
+            catch (Exception e)
+                statusBanner = "Debug dump export failed: " ~ e.msg;
+            dui.requestRebuild();
+        };
+        acts.onOpenLogFile = () @trusted {
+            if (essentials !is null && !essentials.openLogFile())
+                statusBanner = "Log file is not available yet: " ~ essentials.logger.logFilePath;
+            dui.requestRebuild();
+        };
+        acts.onOpenLogsFolder = () @trusted {
+            if (essentials !is null && !essentials.openLogsFolder())
+                statusBanner = "Could not open logs folder: " ~ essentials.logsDir;
+            dui.requestRebuild();
+        };
+        acts.onSendFeedback = () @trusted {
+            openUrl("https://github.com/dev-centr/pkgpublish/issues");
+        };
+
         return ScrollView(
             VStack(
                 Label("Updates & Diagnostics", LabelStyle.title1),
+                UpdatesDiagnosticsSection(model, acts, autoCheckUpdates, verboseLogging),
                 hintSurface(
                     VStack(
-                        Label("DevCentr PkgPublish v" ~ pkgPublishVersion, LabelStyle.headline),
+                        Label("PkgPublish Paths & Links", LabelStyle.title3),
                         Label("State file: " ~ (statePath.length ? statePath : defaultStatePath()), LabelStyle.secondary).wrap(true).width(Length.percent(100)),
                         Label("Queue file: " ~ defaultQueuePath(), LabelStyle.secondary).wrap(true).width(Length.percent(100)),
                         Label("Live status (DevHome): " ~ defaultLiveStatusPath(), LabelStyle.secondary).wrap(true).width(Length.percent(100)),
@@ -788,6 +959,7 @@ private PkgPublishApp makeSamplePopulatedApp() @trusted
 int runSelfTest() @trusted
 {
     auto appCtrl = makeSamplePopulatedApp();
+    appCtrl.bindStates();
     appCtrl.dui.init((ref UiBuilder ui) @trusted => appCtrl.buildRoot(ui), new SoftwareBackend(1024, 680));
     foreach (view; [AppView.wingetQueue, AppView.matrix, AppView.updates])
     {
@@ -872,6 +1044,8 @@ else
             import core.sys.windows.windows : DispatchMessageW, GetMessageW, MSG, TranslateMessage;
 
             auto ctrl = new PkgPublishApp();
+            ctrl.bindStates();
+            ctrl.dui.theme.reset(systemPrefersDark() ? ThemeMode.dark : ThemeMode.light);
             ctrl.dui.init((ref UiBuilder ui) @trusted => ctrl.buildRoot(ui));
             auto host = new Win32AppHost(&ctrl.dui);
             if (!host.create("DevCentr PkgPublish", 1160, 760, false))

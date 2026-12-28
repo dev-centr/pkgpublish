@@ -17,6 +17,8 @@ import dew.raster;
 import dew.resample : ImageFit, ResampleContext;
 import dew.screenshot : encodeRgbaToPng;
 import dui;
+import dui.window.frame_chrome : syncNativeWindowFrame;
+import dui.window.icon_apply : applyWindowIconFromResource;
 import std.algorithm : max, min;
 import std.file : exists, getcwd, read, thisExePath;
 import std.math : ceil;
@@ -49,8 +51,35 @@ private extern (Windows) BOOL RedrawWindow(HWND, const(RECT)*, HRGN, UINT) nothr
 private __gshared bool gFontsLoaded;
 private __gshared HDC gMeasureDc;
 private __gshared float gMeasureScale = 1.0f;
-private __gshared HFONT[2][257] gFontCache;
+private enum size_t FONT_CACHE_CAP = 512;
+private struct FontCacheEntry
+{
+    int px;
+    bool bold;
+    ubyte faceLen;
+    char[64] face;
+    HFONT handle;
+}
+private __gshared FontCacheEntry[FONT_CACHE_CAP] gFontCache;
+private __gshared size_t gFontCacheCount;
+private __gshared size_t gFontCacheEvict;
 private __gshared Win32AppHost[HWND] gHosts;
+
+private void cleanupFontCache() @trusted @nogc nothrow
+{
+    if (gMeasureDc !is null)
+        SelectObject(gMeasureDc, GetStockObject(SYSTEM_FONT));
+    foreach (i; 0 .. gFontCacheCount)
+    {
+        if (gFontCache[i].handle !is null)
+        {
+            DeleteObject(gFontCache[i].handle);
+            gFontCache[i].handle = null;
+        }
+    }
+    gFontCacheCount = 0;
+    gFontCacheEvict = 0;
+}
 
 private void loadBundledGoogleSans() @trusted nothrow
 {
@@ -61,28 +90,31 @@ private void loadBundledGoogleSans() @trusted nothrow
     {
         const exeDir = dirName(thisExePath());
         const cwd = getcwd();
+        bool regularLoaded = false;
         foreach (base; [
+            exeDir,
             buildPath(exeDir, "fonts"),
             buildPath(exeDir, "assets", "fonts"),
+            cwd,
             buildPath(cwd, "assets", "fonts"),
         ])
         {
-            foreach (f; ["GoogleSans.ttf", "GoogleSans-Italic.ttf"])
+            const regPath = buildPath(base, "GoogleSans.ttf");
+            if (!exists(regPath))
+                continue;
+            AddFontResourceExW(regPath.toUTF16z, FR_PRIVATE_, null);
+            auto raw = cast(const(ubyte)[]) read(regPath);
+            if (raw.length)
             {
-                const p = buildPath(base, f);
-                if (!exists(p))
-                    continue;
-                AddFontResourceExW(p.toUTF16z, FR_PRIVATE_, null);
-                if (f == "GoogleSans.ttf")
-                {
-                    auto raw = cast(const(ubyte)[]) read(p);
-                    if (raw.length)
-                    {
-                        registerUiFontFamily("Google Sans", raw);
-                        setUiFont(raw);
-                    }
-                }
+                registerUiFontFamily("Google Sans", raw);
+                setUiFont(raw);
+                regularLoaded = true;
             }
+            const itPath = buildPath(base, "GoogleSans-Italic.ttf");
+            if (exists(itPath))
+                AddFontResourceExW(itPath.toUTF16z, FR_PRIVATE_, null);
+            if (regularLoaded)
+                break;
         }
     }
     catch (Exception)
@@ -129,19 +161,57 @@ private size_t utf8ToUtf16(const(char)[] s, wchar[] outBuf) @trusted @nogc nothr
 private HFONT fontFor(int px, bool bold, const(char)[] fam = null) @trusted @nogc nothrow
 {
     px = max(1, min(256, px));
-    const bi = bold ? 1 : 0;
-    if (!fam.length && gFontCache[px][bi] !is null)
-        return gFontCache[px][bi];
-    const int qual = px >= 18 ? ANTIALIASED_QUALITY_ : CLEARTYPE_NATURAL_QUALITY_;
     const face = fam.length ? fam : "Google Sans";
+    const size_t flen = min(face.length, cast(size_t) 63);
+    foreach (i; 0 .. gFontCacheCount)
+    {
+        if (gFontCache[i].px == px && gFontCache[i].bold == bold && gFontCache[i].faceLen == flen)
+        {
+            bool match = true;
+            foreach (j; 0 .. flen)
+            {
+                if (gFontCache[i].face[j] != face[j])
+                {
+                    match = false;
+                    break;
+                }
+            }
+            if (match && gFontCache[i].handle !is null)
+                return gFontCache[i].handle;
+        }
+    }
+    const int qual = px >= 18 ? ANTIALIASED_QUALITY_ : CLEARTYPE_NATURAL_QUALITY_;
     wchar[64] wbuf = 0;
-    const n = utf8ToUtf16(face, wbuf[0 .. $ - 1]);
+    const n = utf8ToUtf16(face[0 .. flen], wbuf[0 .. $ - 1]);
     wbuf[n] = 0;
     auto f = CreateFontW(-px, 0, 0, 0, bold ? FW_SEMIBOLD : FW_NORMAL, 0, 0, 0,
         DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, qual,
         DEFAULT_PITCH | FF_SWISS, wbuf.ptr);
-    if (!fam.length)
-        gFontCache[px][bi] = f;
+    if (f !is null)
+    {
+        size_t slot;
+        if (gFontCacheCount < FONT_CACHE_CAP)
+        {
+            slot = gFontCacheCount++;
+        }
+        else
+        {
+            slot = gFontCacheEvict;
+            gFontCacheEvict = (gFontCacheEvict + 1) % FONT_CACHE_CAP;
+            if (gFontCache[slot].handle !is null)
+            {
+                if (gMeasureDc !is null)
+                    SelectObject(gMeasureDc, GetStockObject(SYSTEM_FONT));
+                DeleteObject(gFontCache[slot].handle);
+            }
+        }
+        gFontCache[slot].px = px;
+        gFontCache[slot].bold = bold;
+        gFontCache[slot].faceLen = cast(ubyte) flen;
+        foreach (j; 0 .. flen)
+            gFontCache[slot].face[j] = face[j];
+        gFontCache[slot].handle = f;
+    }
     return f;
 }
 
@@ -384,6 +454,10 @@ final class Win32AppHost
     bool buttonHeld;
     HBRUSH bgBrush;
     ColorRgba syncedBg;
+    ColorRgba syncedToolbarBg;
+    ColorRgba syncedBorder;
+    bool frameSynced;
+    ThemeMode syncedMode;
     void delegate() @trusted[] postQueue;
 
     this(DuiApp* app) @trusted
@@ -413,6 +487,7 @@ final class Win32AppHost
         if (hwnd is null)
             return false;
         gHosts[hwnd] = this;
+        applyWindowIconFromResource(cast(void*) hwnd, 1, findAppIconPath());
         const dpi = GetDpiForWindow(hwnd);
         scale = dpi > 0 ? cast(float) dpi / 96.0f : 1.0f;
         gMeasureScale = scale;
@@ -459,8 +534,19 @@ final class Win32AppHost
             try vello.setBackgroundColor(col);
             catch (Exception) {}
         }
-        const int dark = (cast(int) col.r + col.g + col.b) < 384 ? 1 : 0;
-        DwmSetWindowAttribute(hwnd, 20, &dark, dark.sizeof);
+        const curMode = app.theme.mode;
+        const tbCol = app.theme.current.colors.toolbarBackground;
+        const bdCol = app.theme.current.colors.controlBorder;
+        if (!frameSynced || syncedMode != curMode
+            || syncedToolbarBg.r != tbCol.r || syncedToolbarBg.g != tbCol.g || syncedToolbarBg.b != tbCol.b
+            || syncedBorder.r != bdCol.r || syncedBorder.g != bdCol.g || syncedBorder.b != bdCol.b)
+        {
+            frameSynced = true;
+            syncedMode = curMode;
+            syncedToolbarBg = tbCol;
+            syncedBorder = bdCol;
+            syncNativeWindowFrame(cast(void*) hwnd, curMode, app.theme.current.colors);
+        }
         if (bgBrush !is null && syncedBg.r == col.r && syncedBg.g == col.g && syncedBg.b == col.b)
             return;
         syncedBg = col;
@@ -522,7 +608,7 @@ final class Win32AppHost
         return cast(int) msg.wParam;
     }
 
-    private static HICON loadAppIcon(HINSTANCE hInst) @trusted nothrow
+    private static string findAppIconPath() @trusted nothrow
     {
         try
         {
@@ -534,12 +620,26 @@ final class Win32AppHost
             ])
             {
                 if (exists(cand))
-                {
-                    auto h = cast(HICON) LoadImageW(null, cand.toUTF16z, IMAGE_ICON_, 0, 0,
-                        LR_LOADFROMFILE_ | LR_DEFAULTSIZE_);
-                    if (h !is null)
-                        return h;
-                }
+                    return cand;
+            }
+        }
+        catch (Exception)
+        {
+        }
+        return null;
+    }
+
+    private static HICON loadAppIcon(HINSTANCE hInst) @trusted nothrow
+    {
+        try
+        {
+            const cand = findAppIconPath();
+            if (cand.length)
+            {
+                auto h = cast(HICON) LoadImageW(null, cand.toUTF16z, IMAGE_ICON_, 0, 0,
+                    LR_LOADFROMFILE_ | LR_DEFAULTSIZE_);
+                if (h !is null)
+                    return h;
             }
         }
         catch (Exception)
@@ -591,8 +691,12 @@ final class Win32AppHost
             invalidate();
             return 0;
         case WM_MOUSEMOVE:
-            app.pointer(mouseMove(cast(short) LOWORD(lp) / scale, cast(short) HIWORD(lp) / scale, buttonHeld));
-            invalidate();
+            if (app.pointer(mouseMove(cast(short) LOWORD(lp) / scale, cast(short) HIWORD(lp) / scale, buttonHeld))
+                || buttonHeld || app.hasActiveAnimations())
+            {
+                invalidate();
+                syncAnimTimer();
+            }
             return 0;
         case WM_LBUTTONDOWN:
             SetCapture(hwnd);
@@ -699,6 +803,8 @@ final class Win32AppHost
             if (gdi !is null) { gdi.shutdown(); gdi = null; }
             if (bgBrush !is null) { DeleteObject(bgBrush); bgBrush = null; }
             gHosts.remove(hwnd);
+            if (gHosts.length == 0)
+                cleanupFontCache();
             PostQuitMessage(0);
             return 0;
         default:
@@ -758,4 +864,21 @@ private extern (Windows) LRESULT ucWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARA
     {
     }
     return DefWindowProcW(hwnd, msg, wp, lp);
+}
+
+unittest
+{
+    cleanupFontCache();
+    HFONT first = fontFor(14, false, "Google Sans");
+    assert(first !is null);
+    foreach (_; 0 .. 2000)
+    {
+        assert(fontFor(14, false, "Google Sans") is first);
+    }
+    assert(gFontCacheCount == 1);
+    HFONT bold = fontFor(14, true, "Google Sans");
+    assert(bold !is null && bold !is first);
+    assert(gFontCacheCount == 2);
+    cleanupFontCache();
+    assert(gFontCacheCount == 0);
 }

@@ -156,7 +156,7 @@ AppEntry[] seedCatalog() @safe
         mk("devcentr-vibrato", "dev-centr", "vibrato", "Vibrato", "DevCentr.Vibrato", "0.5.0", "gui", "AI workspace for rules, chat search, AI config, and tasks."),
         mk("devcentr-uniconfig", "dev-centr", "uniconfig", "UniConfig Config Panel", "DevCentr.UniConfig", "0.2.1", "gui", "Schema-driven Control Panel for config files."),
         mk("devcentr-meditation", "dev-centr", "meditation", "Meditation", "DevCentr.Meditation", "0.2.0", "gui", "Fast native Windows code and text editor."),
-        mk("devcentr-pkgpublish", "dev-centr", "pkgpublish", "PkgPublish", "DevCentr.PkgPublish", "0.2.0", "both", "Guided WinGet & Homebrew publication dashboard, overflow queue, and CLI."),
+        mk("devcentr-pkgpublish", "dev-centr", "pkgpublish", "PkgPublish", "DevCentr.PkgPublish", pkgPublishVersion, "both", "Guided WinGet & Homebrew publication dashboard, overflow queue, and CLI."),
         mk("devcentr-repodrive", "dev-centr", "repo-drive", "RepoDrive", "DevCentr.RepoDrive", "0.3.0", "both", "Virtual repo filesystem drive, CLI, and desktop companion."),
         mk("devcentr-visual-app-editor", "dev-centr", "visual-app-editor", "Visual App Editor", "DevCentr.VisualAppEditor", "0.1.1", "gui", "Visual interface builder for DevCentr apps.", "https://github.com/microsoft/winget-pkgs/pull/515138"),
         mk("devcentr-harness-mcp", "dev-centr", "harness-mcp", "Harness MCP", "DevCentr.HarnessMcp", "0.2.0", "cli", "MCP gateway for remote agent harnesses.", "https://github.com/microsoft/winget-pkgs/pull/515137"),

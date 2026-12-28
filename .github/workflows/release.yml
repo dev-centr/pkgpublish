@@ -46,7 +46,7 @@ jobs:
           $ibexExe = Join-Path $ibexSrc 'ibex.exe'
           $stage = Join-Path $env:RUNNER_TEMP 'pkgpublish-stage'
           New-Item -ItemType Directory -Force -Path $stage, out\upload | Out-Null
-          Copy-Item pkgpublish.exe, assets\icons\pkgpublish.ico, LICENSE, README.adoc, VERSION -Destination $stage -Force
+          Copy-Item pkgpublish.exe, assets\icons\pkgpublish.ico, GoogleSans.ttf, GoogleSans-Italic.ttf, OFL.txt, LICENSE, README.adoc, VERSION -Destination $stage -Force
           $kdl = (Get-Content installer.kdl -Raw) `
             -replace 'version "[^"]+"', "version `"$env:REL_VER`"" `
             -replace 'outFile "[^"]+"', "outFile `"PkgPublish-$env:REL_VER-windows-x64-setup.exe`""
