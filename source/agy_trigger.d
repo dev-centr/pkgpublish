@@ -2,22 +2,25 @@
  * Trigger a new Antigravity conversation prompt when a WinGet PR slot opens.
  *
  * Transport 1 (preferred): `agent-bus` Antigravity sidecar IPC bridge
- * (`agent-bus submit --app antigravity --version 2.43.1 --operation new-conversation --door ipc --no-fallback`)
- * so the conversation appears directly inside the Antigravity App UI via `agentapi`.
+ * (`agent-bus submit --app antigravity --version 2.43.1 --operation new-conversation --door ipc --no-fallback`).
+ * Under Option 1 fallback policy, if the App bridge is offline, `agent-bus` attempts to launch
+ * `Antigravity.exe` and wait briefly, or queues the request in `antigravity-queue.json`
+ * (`delivery=queued`) to drain automatically when `Agent Bus Bridge` starts.
  * Transport 2 (in-session): Antigravity `ConversationService/CreateConversation` HTTP+JSON
  * when `ANTIGRAVITY_LS_ADDRESS` and `ANTIGRAVITY_CSRF_TOKEN` are present in environment.
- * Transport 3 (background daemon fallback): Detached `agy.exe -p <prompt>` CLI fallback.
+ *
+ * Detached `agy.exe -p` fallback is intentionally NOT used so triggered WinGet submissions
+ * never disappear into `agy`'s separate CLI conversation store.
  */
 module agy_trigger;
 
 import std.algorithm : canFind;
 import std.datetime : Clock;
-import std.file : exists, mkdirRecurse;
 import std.format : format;
+import std.file : exists;
 import std.json;
 import std.path : buildPath;
-import std.process : Config, environment, execute, spawnProcess;
-import std.stdio : File;
+import std.process : Config, environment, execute;
 import std.string : splitLines, startsWith, strip;
 import winget_queue;
 
@@ -105,11 +108,19 @@ private string findAgentBusExe() @trusted
     return "";
 }
 
-/// Parses `outcome=` and `session=` lines from `agent-bus submit` stdout.
-bool parseAgentBusSubmitOutput(string output, out string outcome, out string sessionId) @safe pure
+/// Parses `outcome=`, `session=`, `delivery=`, and `message_id=` lines from `agent-bus submit` stdout.
+bool parseAgentBusSubmitOutput(
+    string output,
+    out string outcome,
+    out string sessionId,
+    out string delivery,
+    out string messageId
+) @safe pure
 {
     outcome = "";
     sessionId = "";
+    delivery = "";
+    messageId = "";
     foreach (rawLine; output.splitLines)
     {
         const line = rawLine.strip;
@@ -117,8 +128,18 @@ bool parseAgentBusSubmitOutput(string output, out string outcome, out string ses
             outcome = line["outcome=".length .. $].strip;
         else if (line.startsWith("session="))
             sessionId = line["session=".length .. $].strip;
+        else if (line.startsWith("delivery="))
+            delivery = line["delivery=".length .. $].strip;
+        else if (line.startsWith("message_id="))
+            messageId = line["message_id=".length .. $].strip;
     }
     return outcome == "ok";
+}
+
+bool parseAgentBusSubmitOutput(string output, out string outcome, out string sessionId) @safe pure
+{
+    string delivery, messageId;
+    return parseAgentBusSubmitOutput(output, outcome, sessionId, delivery, messageId);
 }
 
 private TriggerRecord tryAgentBusAntigravity(
@@ -163,14 +184,24 @@ private TriggerRecord tryAgentBusAntigravity(
             null,
             Config.suppressConsole
         );
-        string outcome, convId;
-        if (res.status == 0 && parseAgentBusSubmitOutput(res.output, outcome, convId))
+        string outcome, convId, delivery, messageId;
+        if (res.status == 0 && parseAgentBusSubmitOutput(res.output, outcome, convId, delivery, messageId))
         {
             tr.ok = true;
-            tr.conversationId = convId;
-            tr.message = convId.length
-                ? ("Created Antigravity conversation via agent-bus: " ~ convId)
-                : "Created Antigravity conversation via agent-bus";
+            if (delivery == "queued")
+            {
+                tr.conversationId = messageId.length ? ("queued:" ~ messageId) : "queued";
+                tr.message = messageId.length
+                    ? ("Queued for Antigravity App via agent-bus (" ~ messageId ~ "); will open when Agent Bus Bridge starts")
+                    : "Queued for Antigravity App via agent-bus; will open when Agent Bus Bridge starts";
+            }
+            else
+            {
+                tr.conversationId = convId;
+                tr.message = convId.length
+                    ? ("Created Antigravity conversation via agent-bus: " ~ convId)
+                    : "Created Antigravity conversation via agent-bus";
+            }
             return tr;
         }
         tr.ok = false;
@@ -182,49 +213,6 @@ private TriggerRecord tryAgentBusAntigravity(
         tr.message = "agent-bus antigravity error: " ~ e.msg;
     }
     return tr;
-}
-
-private string findAgyExe() @trusted
-{
-    version (Windows)
-    {
-        auto up = environment.get("USERPROFILE", "");
-        if (up.length)
-        {
-            const cand = buildPath(up, ".local", "bin", "auto", "agy.exe");
-            if (exists(cand))
-                return cand;
-        }
-        try
-        {
-            auto r = execute(["where", "agy"], null, Config.suppressConsole);
-            if (r.status == 0)
-            {
-                foreach (line; r.output.splitLines)
-                {
-                    const s = line.strip;
-                    if (s.length && exists(s))
-                        return s;
-                }
-            }
-        }
-        catch (Exception)
-        {
-        }
-    }
-    else
-    {
-        try
-        {
-            auto r = execute(["which", "agy"], null, Config.suppressConsole);
-            if (r.status == 0 && r.output.strip.length)
-                return r.output.strip;
-        }
-        catch (Exception)
-        {
-        }
-    }
-    return "";
 }
 
 private TriggerRecord tryConversationService(
@@ -328,66 +316,27 @@ TriggerRecord triggerAntigravitySubmission(
         return tr;
     }
 
-    // Transport 1: agent-bus Antigravity App sidecar bridge (`agentapi`)
+    // Transport 1: agent-bus Antigravity App sidecar bridge (`agentapi` + auto-launch/queue)
     auto bus = tryAgentBusAntigravity(item, cfg, promptText);
     if (bus.ok)
         return bus;
 
-    // Transport 2: local Antigravity ConversationService HTTP+JSON API
+    // Transport 2: local Antigravity ConversationService HTTP+JSON API (in-session only)
     auto svc = tryConversationService(item, cfg, promptText);
     if (svc.ok)
         return svc;
 
-    // Transport 3: detached `agy.exe -p` fallback for background daemon
+    // Option 1: never silently fall back to detached `agy -p` (separate CLI store).
     TriggerRecord tr;
     tr.itemId = item.id;
     tr.wingetId = item.wingetId;
     tr.version_ = item.version_;
     tr.triggeredAt = Clock.currTime().toISOExtString();
-    tr.transport = "agy-cli";
-
-    const agyExe = findAgyExe();
-    if (!agyExe.length)
-    {
-        tr.ok = false;
-        tr.message = "Could not trigger: " ~ bus.message ~ "; " ~ svc.message ~ "; agy CLI not found on PATH";
-        return tr;
-    }
-
-    try
-    {
-        auto logsDir = defaultLogsDir();
-        if (!exists(logsDir))
-            mkdirRecurse(logsDir);
-        const safeTs = Clock.currTime().toISOString();
-        const logPath = buildPath(logsDir, "trigger-" ~ item.id ~ "-" ~ safeTs ~ ".log");
-        auto outFile = File(logPath, "wb");
-        auto inFile = File("NUL", "rb");
-        version (Posix)
-            inFile = File("/dev/null", "rb");
-        auto pid = spawnProcess(
-            [
-                agyExe,
-                "-p", promptText,
-                "--model", cfg.antigravityModel.length ? cfg.antigravityModel : "flash",
-                "--mode", "accept-edits",
-                "--output-format", "json"
-            ],
-            inFile,
-            outFile,
-            outFile,
-            null,
-            Config.suppressConsole | Config.detached
-        );
-        tr.ok = true;
-        tr.conversationId = format("agy-pid-%d", pid.processID);
-        tr.message = format("Spawned agy CLI (PID %d), log: %s", pid.processID, logPath);
-    }
-    catch (Exception e)
-    {
-        tr.ok = false;
-        tr.message = "Failed to spawn agy CLI: " ~ e.msg;
-    }
+    tr.transport = "agent-bus-antigravity";
+    tr.ok = false;
+    tr.message = "Could not trigger inside Antigravity App (agy CLI fallback disabled by Option 1 policy): "
+        ~ bus.message ~ "; " ~ svc.message
+        ~ ". Install/enable agent-bus and the 'Agent Bus Bridge' sidecar.";
     return tr;
 }
 
@@ -412,11 +361,17 @@ unittest
     assert(dry.transport == "dry-run");
     assert(dry.message.canFind("winget validate"));
 
-    string outcome, convId;
+    string outcome, convId, delivery, messageId;
     assert(parseAgentBusSubmitOutput(
         "layer=harness-commander\noutcome=ok\ndoor=ipc\ndelivery=accepted\nsession=abc-123\n",
-        outcome, convId));
-    assert(outcome == "ok" && convId == "abc-123");
-    assert(!parseAgentBusSubmitOutput("outcome=unavailable\ndoor=ipc\n", outcome, convId));
+        outcome, convId, delivery, messageId));
+    assert(outcome == "ok" && delivery == "accepted" && convId == "abc-123");
+
+    assert(parseAgentBusSubmitOutput(
+        "layer=harness-commander\noutcome=ok\ndoor=ipc\ndelivery=queued\nmessage_id=q-456\n",
+        outcome, convId, delivery, messageId));
+    assert(outcome == "ok" && delivery == "queued" && messageId == "q-456");
+
+    assert(!parseAgentBusSubmitOutput("outcome=unavailable\ndoor=ipc\n", outcome, convId, delivery, messageId));
     assert(outcome == "unavailable" && convId.length == 0);
 }
