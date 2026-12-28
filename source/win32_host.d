@@ -708,24 +708,25 @@ final class Win32AppHost
     }
 }
 
-/// Native Win32 open-file dialog helper.
+/// Native Win32 open-file dialog helper (COM Common Item Dialog via `dui.window.file_dialog`).
 string browseOpenConfigFile(string initialPath, string title) @trusted
 {
-    import core.sys.windows.commdlg : GetOpenFileNameW, OFN_FILEMUSTEXIST, OFN_NOCHANGEDIR, OPENFILENAMEW;
-    wchar[1024] buf = 0;
-    OPENFILENAMEW ofn;
-    ofn.lStructSize = OPENFILENAMEW.sizeof;
-    ofn.lpstrFilter = "Config Files\0*.json;*.json5;*.kdl;*.sdl;*.toml;*.yaml;*.yml;*.ini;*.cfg;*.tfvars\0All Files\0*.*\0\0"w.ptr;
-    ofn.lpstrFile = buf.ptr;
-    ofn.nMaxFile = cast(DWORD) buf.length;
-    ofn.lpstrTitle = title.toUTF16z;
-    ofn.Flags = OFN_FILEMUSTEXIST | OFN_NOCHANGEDIR;
-    if (!GetOpenFileNameW(&ofn))
-        return "";
-    size_t len;
-    while (len < buf.length && buf[len] != 0)
-        len++;
-    return toUTF8(buf[0 .. len]);
+    import dui.window.file_dialog : FileDialogFilter, openFileDialog;
+    import std.path : dirName;
+    import std.file : exists, isDir;
+    static immutable FileDialogFilter[] filters = [
+        FileDialogFilter("Config Files", "*.json;*.json5;*.kdl;*.sdl;*.toml;*.yaml;*.yml;*.ini;*.cfg;*.tfvars"),
+        FileDialogFilter("All Files", "*.*"),
+    ];
+    string initDir;
+    if (initialPath.length)
+    {
+        try
+            initDir = (exists(initialPath) && isDir(initialPath)) ? initialPath : dirName(initialPath);
+        catch (Exception)
+            initDir = null;
+    }
+    return openFileDialog(null, title, filters, initDir);
 }
 
 /// Render an offscreen PNG screenshot via the GDI DIB backend (for `--dump-shots`).
