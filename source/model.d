@@ -158,6 +158,7 @@ AppEntry[] seedCatalog() @safe
         mk("devcentr-meditation", "dev-centr", "meditation", "Meditation", "DevCentr.Meditation", "0.2.0", "gui", "Fast native Windows code and text editor."),
         mk("devcentr-pkgpublish", "dev-centr", "pkgpublish", "PkgPublish", "DevCentr.PkgPublish", pkgPublishVersion, "both", "Guided WinGet & Homebrew publication dashboard, overflow queue, and CLI."),
         mk("devcentr-repodrive", "dev-centr", "repo-drive", "RepoDrive", "DevCentr.RepoDrive", "0.3.0", "both", "Virtual repo filesystem drive, CLI, and desktop companion."),
+        mk("devcentr-keyward", "dev-centr", "keyward", "Keyward", "DevCentr.Keyward", "0.1.0", "both", "Zero-delay SSH agent monitor daemon, expiring notifications, and key/host suite."),
         mk("devcentr-visual-app-editor", "dev-centr", "visual-app-editor", "Visual App Editor", "DevCentr.VisualAppEditor", "0.1.1", "gui", "Visual interface builder for DevCentr apps.", "https://github.com/microsoft/winget-pkgs/pull/515138"),
         mk("devcentr-harness-mcp", "dev-centr", "harness-mcp", "Harness MCP", "DevCentr.HarnessMcp", "0.2.0", "cli", "MCP gateway for remote agent harnesses.", "https://github.com/microsoft/winget-pkgs/pull/515137"),
         mk("devcentr-dropin", "dev-centr", "dropin", "Dropin", "DevCentr.Dropin", "0.2.0", "both", "Drop-in launcher and workflow companion.", "https://github.com/microsoft/winget-pkgs/pull/515136"),
