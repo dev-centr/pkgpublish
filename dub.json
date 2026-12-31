@@ -10,10 +10,7 @@
 	"stringImportPaths": ["."],
 	"libs-windows": ["dwmapi", "gdi32", "user32", "shell32", "ole32"],
 	"dependencies": {
-		"app-essentials": {
-			"repository": "git+https://github.com/dev-centr/app-essentials.git",
-			"version": "ea359818b357652d000018c0b19161c1534e892d"
-		},
+		"app-essentials": "~>0.2.0",
 		"dew": "~>0.1.27",
 		"dui": "~>0.8.4",
 		"tgc": "~>0.2.0"
