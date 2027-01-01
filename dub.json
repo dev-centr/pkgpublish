@@ -14,7 +14,7 @@
 		"dew": "~>0.1.31",
 		"dui": {
 			"repository": "git+https://github.com/dlang-supplemental/dui.git",
-			"version": "f27861ceea44836e4c2754a7b7c6c1a09f53482c"
+			"version": "c749a947e72ecc3369a2a5e29bdaf875ce8b66ad"
 		},
 		"tgc": "~>0.2.0"
 	},
