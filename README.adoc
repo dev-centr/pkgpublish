@@ -22,3 +22,7 @@ pkgpublish step --app devcentr-vibrato --step winget-pr --state done --note "PR 
 pkgpublish winget-manifest --app devcentr-vibrato --version 0.4.0 --url https://... --sha256 <hex>
 pkgpublish brew-formula --app devcentr-vibrato --version 0.4.0 --url https://... --sha256 <hex>
 ----
+
+== Changelog
+
+See link:CHANGELOG.adoc[CHANGELOG.adoc].

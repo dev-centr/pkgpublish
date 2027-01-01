@@ -1,0 +1,11 @@
+= Changelog
+:toclevels: 3
+
+== 2027-01-01
+
+=== File-manager launch notice
+
+* Starting a PkgPublish command from a file manager shows a notice window with the command output.
+* Opening the dashboard itself still opens the window titled `DevCentr PkgPublish`.
+* The notice names that title and does not open it.
+* Closing the notice leaves `daemon run` running.

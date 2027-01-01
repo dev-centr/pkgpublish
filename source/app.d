@@ -20,6 +20,8 @@ import dui.icons_lucide;
 import dui.theme : ButtonVariant, LabelStyle, systemPrefersDark, ThemeMode;
 import dui.updates_diagnostics;
 import dui.whats_new : WhatsNewActions, WhatsNewCards, WhatsNewHighlight, WhatsNewRelease;
+import dui.cli_launch : CliLaunchSpec;
+import dui.window.cli_launch_window : cliLaunchNoticeFlag, runCliWithLaunchWindow, runServiceWithLaunchWindow;
 import dui.window.file_dialog : FileDialogFilter, saveFileDialog;
 import dui.window.whats_new_window : showWhatsNewWindow;
 import github_interface;
@@ -1030,6 +1032,20 @@ version (unittest)
 else
 {
     int main(string[] args)
+    {
+        CliLaunchSpec spec;
+        spec.toolName = "PkgPublish";
+        spec.designatedGuiTitle = "DevCentr PkgPublish";
+        if (args.length > 1 && args[1] == cliLaunchNoticeFlag)
+            return runCliWithLaunchWindow(spec, () => 0);
+        if (args.length > 2 && args[1] == "daemon" && args[2] == "run")
+            return runServiceWithLaunchWindow(spec, () => runPkgPublishCli(args));
+        if (args.length > 1)
+            return runCliWithLaunchWindow(spec, () => runPkgPublishCli(args));
+        return runPkgPublishCli(args);
+    }
+
+    int runPkgPublishCli(string[] args)
     {
         const cliRc = runCliIfRequested(args);
         if (cliRc == -2)
