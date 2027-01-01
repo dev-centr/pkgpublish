@@ -11,8 +11,8 @@
 	"libs-windows": ["dwmapi", "gdi32", "user32", "shell32", "ole32"],
 	"dependencies": {
 		"app-essentials": "~>0.2.0",
-		"dew": "~>0.1.27",
-		"dui": "~>0.8.4",
+		"dew": "~>0.1.31",
+		"dui": "~>0.8.15",
 		"tgc": "~>0.2.0"
 	},
 	"configurations": [
