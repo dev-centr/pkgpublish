@@ -12,10 +12,13 @@
 	"libs-windows": ["dwmapi", "gdi32", "user32", "shell32", "ole32"],
 	"dependencies": {
 		"app-essentials": "~>0.2.0",
-		"dew": "~>0.1.31",
+		"dew": {
+			"repository": "git+https://github.com/dlang-supplemental/dew.git",
+			"version": "9ffb17472aef8abf3a90d8b9cf58c7e5f050c6e1"
+		},
 		"dui": {
 			"repository": "git+https://github.com/dlang-supplemental/dui.git",
-			"version": "c749a947e72ecc3369a2a5e29bdaf875ce8b66ad"
+			"version": "4ba379b142b956f5f250e97f677a5368d823a3bc"
 		},
 		"tgc": "~>0.2.0"
 	},

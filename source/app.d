@@ -76,6 +76,9 @@ private WhatsNewRelease[] pkgPublishChangelogReleases() @safe
     rel.fullNotesHost = "GitHub";
     rel.fullNotesUrl = "https://github.com/dev-centr/pkgpublish/releases";
     rel.items = [
+        WhatsNewHighlight("square", "Notice accent stays inside the card",
+            "The left bar on the WinGet queue notice follows the rounded card corner instead of sticking out past the edge.",
+            "", ""),
         WhatsNewHighlight("sparkles", "Hand cursor on sidebar rows",
             "Hovering WinGet Queue, Package Matrix, organizations, and Updates & Diagnostics now shows the hand cursor, matching the other DevCentr apps.",
             "", ""),

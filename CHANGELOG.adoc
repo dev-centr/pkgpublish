@@ -3,6 +3,10 @@
 
 == 2027-01-01
 
+=== Notice accent stays inside the rounded card
+
+* The yellow WinGet queue notice keeps its left bar inside the rounded card, including the top-left and bottom-left corners.
+
 === Start Menu shortcut shows the app icon
 
 * The cube-and-arrow mark is compiled into `pkgpublish.exe`, so the Start Menu shortcut and the RustyFiles dock Start menu can read the icon from the program.

@@ -4,8 +4,8 @@
 		"app-essentials": {"version":"ea359818b357652d000018c0b19161c1534e892d","repository":"git+https://github.com/dev-centr/app-essentials.git"},
 		"bindbc-loader": "1.1.5",
 		"bindbc-wgpu": "0.27.0",
-		"dew": "0.1.31",
-		"dui": {"version":"c749a947e72ecc3369a2a5e29bdaf875ce8b66ad","repository":"git+https://github.com/dlang-supplemental/dui.git"},
+		"dew": {"version":"9ffb17472aef8abf3a90d8b9cf58c7e5f050c6e1","repository":"git+https://github.com/dlang-supplemental/dew.git"},
+		"dui": {"version":"4ba379b142b956f5f250e97f677a5368d823a3bc","repository":"git+https://github.com/dlang-supplemental/dui.git"},
 		"protorpc": "0.1.1",
 		"tgc": "0.2.1",
 		"vello-d": "0.1.8"
