@@ -3,6 +3,10 @@
 
 == 2027-01-01
 
+=== Content pane relief against the window frame
+
+* The content area now has a thin separator under the title bar and along the right and bottom edges, matching the line between the left panel and the content.
+
 === What's new cards keep a readable width
 
 * The What's new page in the app keeps its cards in a readable column and centers that group on a wide window. A narrow window still fills the available width.

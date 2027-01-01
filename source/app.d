@@ -76,6 +76,9 @@ private WhatsNewRelease[] pkgPublishChangelogReleases() @safe
     rel.fullNotesHost = "GitHub";
     rel.fullNotesUrl = "https://github.com/dev-centr/pkgpublish/releases";
     rel.items = [
+        WhatsNewHighlight("layout", "Content edge against the window frame",
+            "A thin line now separates the darker content pane from the title bar and window edges, matching the divider beside the left panel.",
+            "", ""),
         WhatsNewHighlight("layout", "What's new cards stop stretching",
             "On a wide window the What's new cards keep a readable column and sit in the center. A narrow window still fills the available width.",
             "", ""),
@@ -935,7 +938,18 @@ final class PkgPublishApp
             : activeView == AppView.whatsNew ? buildWhatsNewView()
             : buildMatrixView();
 
-        return HStack(buildSidebar(), Separator(true), content)
+        // Native caption and window border sit on a different fill than the content pane.
+        // A 1px separator, same as the sidebar divider, marks that edge.
+        auto contentFrame = VStack(
+            FlushSeparator(false),
+            HStack(
+                content.flexGrow(1),
+                FlushSeparator(true)
+            ).spacing(0).flexGrow(1).width(Length.percent(100)).alignItems(AlignItems.Stretch),
+            FlushSeparator(false)
+        ).spacing(0).flexGrow(1).height(Length.percent(100)).alignItems(AlignItems.Stretch);
+
+        return HStack(buildSidebar(), Separator(true), contentFrame)
             .spacing(0).width(Length.percent(100)).height(Length.percent(100)).alignItems(AlignItems.Stretch);
     }
 }
