@@ -14,11 +14,11 @@
 		"app-essentials": "~>0.2.0",
 		"dew": {
 			"repository": "git+https://github.com/dlang-supplemental/dew.git",
-			"version": "9ffb17472aef8abf3a90d8b9cf58c7e5f050c6e1"
+			"version": "54506bd6266c1f7a29a5abbb1288149b0ec4ca69"
 		},
 		"dui": {
 			"repository": "git+https://github.com/dlang-supplemental/dui.git",
-			"version": "6e28e40bec0f6aa543847480479c6717d2a27b2e"
+			"version": "b2921cf57ec0482f82979af28dd97b71a6f73279"
 		},
 		"tgc": "~>0.2.0"
 	},

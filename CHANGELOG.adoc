@@ -3,6 +3,10 @@
 
 == 2027-01-01
 
+=== What's new cards keep a readable width
+
+* The What's new page in the app keeps its cards in a readable column and centers that group on a wide window. A narrow window still fills the available width.
+
 === Parent dims under What's new
 
 * Opening What's new darkens the main window so the popup stands out. Clicking the main window clears that dim even if What's new is still open.
