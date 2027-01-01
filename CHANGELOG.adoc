@@ -3,6 +3,12 @@
 
 == 2027-01-01
 
+=== Cube icon with a rising arrow
+
+* The app icon is the teal isometric cube with a rising publish arrow.
+* Start Menu, the title bar, and the taskbar use that mark without the dark tile.
+* The tiled mark stays in `assets/icons/pkgpublish-mark.svg` for later uses.
+
 === Depend on DUI 0.8.20
 
 * Bumped the DUI pin to `0.8.20` so app borders stay untinted by default.

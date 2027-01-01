@@ -11,5 +11,7 @@
 !source/**
 !assets/
 !assets/**
+!tools/
+!tools/**
 !.github/
 !.github/**
