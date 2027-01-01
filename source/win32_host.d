@@ -690,6 +690,31 @@ final class Win32AppHost
             gMeasureScale = scale;
             invalidate();
             return 0;
+        case WM_SETCURSOR:
+            if (LOWORD(lp) == HTCLIENT && app !is null)
+            {
+                POINT pt;
+                GetCursorPos(&pt);
+                ScreenToClient(hwnd, &pt);
+                LPCWSTR cur = IDC_ARROW;
+                final switch (app.hoveredCursor(pt.x / scale, pt.y / scale))
+                {
+                case CursorShape.Default: cur = IDC_ARROW; break;
+                case CursorShape.IBeam: cur = IDC_IBEAM; break;
+                case CursorShape.Pointer:
+                case CursorShape.Grab:
+                case CursorShape.Grabbing: cur = IDC_HAND; break;
+                case CursorShape.ResizeEW: cur = IDC_SIZEWE; break;
+                case CursorShape.ResizeNS:
+                case CursorShape.ScrollNS:
+                case CursorShape.ScrollN:
+                case CursorShape.ScrollS: cur = IDC_SIZENS; break;
+                case CursorShape.ScrollAll: cur = cast(LPCWSTR) 32646; break;
+                }
+                SetCursor(LoadCursorW(null, cur));
+                return 1;
+            }
+            break;
         case WM_MOUSEMOVE:
             if (app.pointer(mouseMove(cast(short) LOWORD(lp) / scale, cast(short) HIWORD(lp) / scale, buttonHeld))
                 || buttonHeld || app.hasActiveAnimations())

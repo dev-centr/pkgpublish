@@ -3,6 +3,10 @@
 
 == 2027-01-01
 
+=== Pointer cursor and sidebar nav rows
+
+* Hovering clickable controls now shows the hand cursor. The left panel uses DUI `NavRow` items for WinGet Queue, Package Matrix, organizations, and Updates & Diagnostics.
+
 === Cube icon with a rising arrow
 
 * The app icon is the teal isometric cube with a rising publish arrow.

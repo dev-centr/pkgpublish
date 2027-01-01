@@ -76,6 +76,9 @@ private WhatsNewRelease[] pkgPublishChangelogReleases() @safe
     rel.fullNotesHost = "GitHub";
     rel.fullNotesUrl = "https://github.com/dev-centr/pkgpublish/releases";
     rel.items = [
+        WhatsNewHighlight("sparkles", "Hand cursor on sidebar rows",
+            "Hovering WinGet Queue, Package Matrix, organizations, and Updates & Diagnostics now shows the hand cursor, matching the other DevCentr apps.",
+            "", ""),
         WhatsNewHighlight("git-pull-request", "WinGet PR overflow queue & GitHub monitor",
             "Catalogs blocked microsoft/winget-pkgs submissions, probes live open PR counts, and starts DevCentr's reusable GitHub interface.",
             "", ""),
@@ -266,6 +269,26 @@ final class PkgPublishApp
         return list;
     }
 
+    private ClickHandler makeViewClick(AppView view) @trusted
+    {
+        return () @trusted {
+            activeView = view;
+            if (view == AppView.wingetQueue)
+                reloadQueueFromDisk();
+            dui.requestRebuild();
+        };
+    }
+
+    private ClickHandler makeOrgClick(string org) @trusted
+    {
+        return () @trusted {
+            activeView = AppView.matrix;
+            selectedOrg = org;
+            selectedIdx = 0;
+            dui.requestRebuild();
+        };
+    }
+
     private Widget buildSidebar() @trusted
     {
         string[] orgs = ["all"];
@@ -279,23 +302,11 @@ final class PkgPublishApp
                 Badge("v" ~ pkgPublishVersion, BadgeVariant.accent)
             ).spacing(6).width(Length.percent(100)).alignItems(AlignItems.Center),
             Separator(),
-            StyledButton(
+            NavRow(lucideList(),
                 qCount > 0 ? format("WinGet Queue (%d)", qCount) : "WinGet Queue",
-                activeView == AppView.wingetQueue ? ButtonVariant.accent : ButtonVariant.plain,
-                () @trusted {
-                    activeView = AppView.wingetQueue;
-                    reloadQueueFromDisk();
-                    dui.requestRebuild();
-                }
-            ).width(Length.percent(100)),
-            StyledButton(
-                "Package Matrix",
-                activeView == AppView.matrix ? ButtonVariant.accent : ButtonVariant.plain,
-                () @trusted {
-                    activeView = AppView.matrix;
-                    dui.requestRebuild();
-                }
-            ).width(Length.percent(100)),
+                activeView == AppView.wingetQueue, makeViewClick(AppView.wingetQueue), "nav:queue"),
+            NavRow(lucideLayoutGrid(), "Package Matrix",
+                activeView == AppView.matrix, makeViewClick(AppView.matrix), "nav:matrix"),
             Separator(),
             Label("Organizations", LabelStyle.caption),
         ];
@@ -303,23 +314,15 @@ final class PkgPublishApp
         {
             const orgCopy = o;
             const label = o == "all" ? "All orgs" : o;
-            navKids ~= StyledButton(
-                label,
-                (activeView == AppView.matrix && selectedOrg == o) ? ButtonVariant.accent : ButtonVariant.plain,
-                () @trusted {
-                    activeView = AppView.matrix;
-                    selectedOrg = orgCopy;
-                    selectedIdx = 0;
-                    dui.requestRebuild();
-                }
-            ).width(Length.percent(100));
+            navKids ~= NavRow(lucideGlobe(), label,
+                activeView == AppView.matrix && selectedOrg == o,
+                makeOrgClick(orgCopy), "nav:org:" ~ orgCopy);
         }
 
         navKids ~= Spacer();
         navKids ~= Separator();
-        navKids ~= StyledButton("Updates & Diagnostics",
-            activeView == AppView.updates ? ButtonVariant.accent : ButtonVariant.plain,
-            () @trusted { activeView = AppView.updates; dui.requestRebuild(); }).width(Length.percent(100));
+        navKids ~= NavRow(lucideRefreshCw(), "Updates & Diagnostics",
+            activeView == AppView.updates, makeViewClick(AppView.updates), "nav:updates");
         navKids ~= StyledButton("What's new",
             ButtonVariant.plain,
             () @trusted { presentWhatsNewWindow(); }).width(Length.percent(100));
