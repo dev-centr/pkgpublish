@@ -631,6 +631,10 @@ final class Win32AppHost
 
     private static HICON loadAppIcon(HINSTANCE hInst) @trusted nothrow
     {
+        auto embedded = cast(HICON) LoadImageW(hInst, cast(LPCWSTR) cast(size_t) 1, IMAGE_ICON_, 0, 0,
+            LR_DEFAULTSIZE_);
+        if (embedded !is null)
+            return embedded;
         try
         {
             const cand = findAppIconPath();

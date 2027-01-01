@@ -8,6 +8,7 @@
 	"sourcePaths": ["source"],
 	"importPaths": ["source"],
 	"stringImportPaths": ["."],
+	"sourceFiles-windows": ["assets/icons/pkgpublish.res"],
 	"libs-windows": ["dwmapi", "gdi32", "user32", "shell32", "ole32"],
 	"dependencies": {
 		"app-essentials": "~>0.2.0",
