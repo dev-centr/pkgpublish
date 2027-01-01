@@ -76,6 +76,9 @@ private WhatsNewRelease[] pkgPublishChangelogReleases() @safe
     rel.fullNotesHost = "GitHub";
     rel.fullNotesUrl = "https://github.com/dev-centr/pkgpublish/releases";
     rel.items = [
+        WhatsNewHighlight("layers", "Parent dims under What's new",
+            "The main window darkens while What's new is focused, so the popup stands out.",
+            "", ""),
         WhatsNewHighlight("square", "Notice accent stays inside the card",
             "The left bar on the WinGet queue notice follows the rounded card corner instead of sticking out past the edge.",
             "", ""),

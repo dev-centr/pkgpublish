@@ -3,6 +3,10 @@
 
 == 2027-01-01
 
+=== Parent dims under What's new
+
+* Opening What's new darkens the main window so the popup stands out. Clicking the main window clears that dim even if What's new is still open.
+
 === Notice accent stays inside the rounded card
 
 * The yellow WinGet queue notice keeps its left bar inside the rounded card, including the top-left and bottom-left corners.
