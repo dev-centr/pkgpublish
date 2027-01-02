@@ -3,6 +3,10 @@
 
 == 2027-01-01
 
+=== App Updater launch gate
+
+* Uses app-essentials 0.3.2, so launch asks the suite App Updater and Check for updates talks to that service when it is running.
+
 === Content pane relief against the window frame
 
 * The content area now has a thin separator under the title bar and along the right and bottom edges, matching the line between the left panel and the content.

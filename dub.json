@@ -11,7 +11,7 @@
 	"sourceFiles-windows": ["assets/icons/pkgpublish.res"],
 	"libs-windows": ["dwmapi", "gdi32", "user32", "shell32", "ole32"],
 	"dependencies": {
-		"app-essentials": "~>0.2.0",
+		"app-essentials": "~>0.3.2",
 		"dew": {
 			"repository": "git+https://github.com/dlang-supplemental/dew.git",
 			"version": "54506bd6266c1f7a29a5abbb1288149b0ec4ca69"
